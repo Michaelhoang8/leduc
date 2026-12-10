@@ -4,13 +4,16 @@
 @font-face { font-family: "Pencil"; src: url(../fonts/Caveat.ttf); }
 
 :root {
-  --paper: #e4eedc;
+  --paper: #e4eedc;          /* the pad around the edges */
   --paper-deep: #d8e6cd;
-  --grid: #b5cfac;
-  --grid-major: #8db584;
+  --sheet: #f6faf2;          /* where you actually read: almost white, faintly green */
+  --pad-grid: #d2e2c9;       /* the printed pad grid, kept faint so it never fights the content */
+  --pad-grid-major: #bfd5b4;
+  --grid: #e1ebdb;           /* chart gridlines: present, not loud */
+  --grid-major: #c3d7b9;
   --ink: #1b2b4b;
   --ink-soft: #3c4d6e;
-  --graphite: #5b6461;
+  --graphite: #4b5451;
   --pencil: #c2332a;
   --water: #4f8db0;
   --gas: #6b7c5a;
@@ -26,10 +29,10 @@ html, body { margin: 0; height: 100%; }
 body {
   background-color: var(--paper);
   background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    linear-gradient(var(--pad-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pad-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--pad-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pad-grid) 1px, transparent 1px);
   background-size: calc(var(--cell) * 5) calc(var(--cell) * 5), calc(var(--cell) * 5) calc(var(--cell) * 5), var(--cell) var(--cell), var(--cell) var(--cell);
   background-position: -1px -1px;
   font-size: 15px;
@@ -46,7 +49,7 @@ button, input, select { font: inherit; color: inherit; }
   border: 2px solid var(--ink);
   background: var(--paper);
 }
-.pad > div { border-right: 1px solid var(--ink); padding: 4px 12px 6px; min-height: 58px; }
+.pad > div { border-right: 1px solid var(--ink); padding: 4px 12px 6px; min-height: 58px; background: var(--sheet); }
 .pad > div:last-child { border-right: 0; }
 .pad small { display: block; font-size: 11px; color: var(--graphite); letter-spacing: 0.02em; }
 .pad .mark { display: flex; align-items: center; gap: 12px; padding-right: 20px; }
@@ -61,10 +64,14 @@ nav.tabs button {
   border: 2px solid var(--ink); border-top: 0; background: var(--paper-deep); padding: 6px 16px 7px; cursor: pointer;
   margin-right: -2px; font-weight: 500; font-size: 15px;
 }
-nav.tabs button[aria-selected="true"] { background: var(--paper); border-bottom-color: var(--paper); position: relative; top: -2px; padding-top: 8px; }
+nav.tabs button[aria-selected="true"] { background: var(--sheet); border-bottom-color: var(--sheet); position: relative; top: -2px; padding-top: 8px; }
 nav.tabs button:hover { background: var(--paper); }
 
 main { padding: 18px 24px 28px; }
+.mapbox, .sheet, .tc > div, .ml > div, #v-logs .desk > div {
+  background: var(--sheet); border: 1px solid var(--pad-grid-major); padding: 16px 18px; box-shadow: 3px 3px 0 var(--pad-grid-major);
+}
+.mapbox { padding: 12px; }
 .view { display: none; }
 .view.on { display: block; }
 
@@ -98,7 +105,7 @@ h2.sheet-title { font-size: 22px; }
 .facts div:nth-child(n+5) { border-top: 1px solid var(--ink); }
 .facts small { display: block; font-size: 11px; color: var(--graphite); }
 .facts strong { font-weight: 500; font-size: 16px; }
-.chart { position: relative; background: var(--paper); border: 2px solid var(--ink); }
+.chart { position: relative; background: #fbfdf9; border: 2px solid var(--ink); }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart .tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--ink); padding: 3px 8px; font-size: 13px; display: none; white-space: nowrap; }
 .chart-controls { display: flex; gap: 16px; align-items: center; margin: 8px 0; font-size: 14px; flex-wrap: wrap; }
@@ -140,7 +147,7 @@ h2.sheet-title { font-size: 22px; }
 .drop.over { background: var(--hilite); }
 .logwrap { overflow-x: auto; }
 
-footer { margin: 0 24px 24px; font-size: 13px; color: var(--graphite); }
+footer { margin: 0 24px 24px; font-size: 13px; color: var(--graphite); background: var(--sheet); padding: 8px 12px; border: 1px solid var(--pad-grid-major); }
 footer a { color: var(--ink-soft); }
 
 @media (max-width: 1000px) {

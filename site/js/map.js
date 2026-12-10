@@ -58,7 +58,7 @@ export class SurveyMap {
     g.beginPath();
     OUTLINE.forEach(([la, lo], i) => { const [x, y] = this.xy(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.closePath();
-    g.fillStyle = "rgba(228,238,220,0.85)";
+    g.fillStyle = "#eef5e9";
     g.fill();
     g.clip();
     g.strokeStyle = C.grid; g.lineWidth = 0.6;
