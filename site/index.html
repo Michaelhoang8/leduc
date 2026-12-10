@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leduc · Alberta well desk</title>
+<meta name="description" content="Decline curves, forecasts and type curves for every new Alberta well since 2022, from Petrinex public data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e4eedc'/%3E%3Cpath d='M4 6 C 10 7, 14 18, 28 26' stroke='%23c2332a' stroke-width='3' fill='none'/%3E%3Cpath d='M4 4V28H28' stroke='%231b2b4b' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/leduc.css">
+</head>
+<body>
+<header class="pad" aria-label="Sheet header">
+  <div class="mark"><b>Leduc</b><span>Decline &amp; forecast desk for Alberta's new wells</span></div>
+  <div class="subject"><small>Subject</small><strong id="h-subject">—</strong><em id="h-sub2"></em></div>
+  <div class="cell"><small>Play</small><strong id="h-play">—</strong></div>
+  <div class="cell"><small>Sheet</small><strong id="h-sheet">—</strong></div>
+  <div class="cell"><small>Data through</small><strong id="h-date">—</strong></div>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-view="well" aria-selected="true">Well sheet</button>
+  <button role="tab" data-view="typecurves" aria-selected="false">Type curves</button>
+  <button role="tab" data-view="model" aria-selected="false">Forecast model</button>
+  <button role="tab" data-view="logs" aria-selected="false">Well logs</button>
+</nav>
+<main>
+  <section class="view on" id="v-well">
+    <div class="desk">
+      <div class="mapbox">
+        <canvas id="map" aria-label="Map of Alberta wells on the township survey grid. Click a dot to open that well."></canvas>
+        <div class="legend"><span><i style="background:var(--ink)"></i>oil well</span><span><i style="background:var(--gas)"></i>gas well</span><span id="map-count"></span></div>
+        <div class="filters">
+          <div class="search"><input id="q" type="search" placeholder="Find a well: name, location (06-12-045-25W4), licensee" autocomplete="off"></div>
+          <div class="hits" id="hits"></div>
+          <h3 style="margin-top:12px">Plays</h3>
+          <div class="plays" id="plays"></div>
+        </div>
+      </div>
+      <article class="sheet" id="sheet" aria-live="polite"></article>
+    </div>
+  </section>
+  <section class="view" id="v-typecurves"></section>
+  <section class="view" id="v-model"></section>
+  <section class="view" id="v-logs"></section>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
