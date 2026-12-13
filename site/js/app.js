@@ -3,6 +3,7 @@ import { arps, economics, BBL_PER_M3, MCF_PER_E3M3 } from "./decline.js";
 import { el, text, linear, logScale, decades, path, pencilRing, fmt } from "./svg.js";
 import { renderTypeCurves } from "./typecurves.js";
 import { renderModel } from "./model.js";
+import { renderOps } from "./ops.js";
 import { renderLogs } from "./logs.js";
 
 const $ = (s) => document.querySelector(s);
@@ -37,13 +38,22 @@ function go(h) { location.hash = h; }
 
 function route() {
   const [view, arg] = location.hash.slice(1).split("/");
-  const v = ["well", "typecurves", "model", "logs"].includes(view) ? view : "well";
+  const v = ["well", "typecurves", "model", "ops", "logs"].includes(view) ? view : "well";
   document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v)));
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
   if (v === "well") openWell(arg && S.byUwi.has(arg) ? S.byUwi.get(arg) : S.current || defaultWell());
   if (v === "typecurves") renderTypeCurves($("#v-typecurves"), S, arg, setHeader);
   if (v === "model") renderModel($("#v-model"), S, setHeader);
+  if (v === "ops") openOps();
   if (v === "logs") renderLogs($("#v-logs"), setHeader);
+}
+
+async function openOps() {
+  if (!S.mlops) {
+    $("#v-ops").innerHTML = `<p class="muted">Loading the model's logbook…</p>`;
+    S.mlops = await getJSON("data/mlops.json");
+  }
+  renderOps($("#v-ops"), S, setHeader);
 }
 
 function setHeader(subject, sub, play, sheet) {

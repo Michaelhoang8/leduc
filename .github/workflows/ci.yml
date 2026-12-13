@@ -22,6 +22,42 @@ jobs:
       - run: ruff check leduc tests scripts
       - run: pytest -q
 
+  mlops:
+    name: model pipeline smoke run (train, register, gate, serve)
+    runs-on: ubuntu-latest
+    env:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: train on synthetic wells and register the champion in a throwaway MLflow registry
+        run: python -m leduc.mlops.synthetic --root mlops-ci
+      - name: export the champion and build the API image
+        run: |
+          python -m leduc.mlops.pipeline export --root mlops-ci --out model
+          docker build -t leduc-forecast .
+      - name: the container answers a forecast
+        run: |
+          docker run -d --name api -p 8077:8077 leduc-forecast
+          for i in $(seq 1 30); do curl -fs localhost:8077/healthz && break; sleep 1; done
+          body='{"play":"Montney","tvd":2400,"lateral_m":2600,"spud_year":2025,"months":[
+            {"month":"2025-03-01","oil":0,"gas":900,"cond":40,"water":60,"hours":700},
+            {"month":"2025-04-01","oil":0,"gas":820,"cond":36,"water":50,"hours":720},
+            {"month":"2025-05-01","oil":0,"gas":700,"cond":31,"water":45,"hours":744},
+            {"month":"2025-06-01","oil":0,"gas":610,"cond":27,"water":40,"hours":720},
+            {"month":"2025-07-01","oil":0,"gas":560,"cond":24,"water":38,"hours":744},
+            {"month":"2025-08-01","oil":0,"gas":520,"cond":22,"water":35,"hours":744}]}'
+          curl -fs localhost:8077/forecast -H 'content-type: application/json' -d "$body" | tee out.json
+          jq -e '.model_version == "1" and .months_7_to_18_boe.low_p90 <= .months_7_to_18_boe.mid_p50 and .months_7_to_18_boe.mid_p50 <= .months_7_to_18_boe.high_p10' out.json
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8077/forecast -H 'content-type: application/json' -d '{"months":[]}')" = 422
+          curl -fs localhost:8077/metrics | grep -q 'leduc_model_info{version="1"'
+      - if: failure()
+        run: docker logs api || true
+
   deploy:
     name: publish the app (GitHub Pages)
     if: github.ref == 'refs/heads/main'

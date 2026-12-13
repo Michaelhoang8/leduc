@@ -7,7 +7,7 @@
 - how much it's likely to produce over its life;
 - roughly what it's worth at prices you choose.
 
-You can also see what a typical new well looks like in each oil and gas region, and whether a machine-learning model predicts a young well's next year better than the standard engineering method. (It does.)
+You can also see what a typical new well looks like in each oil and gas region, and whether a machine-learning model predicts a young well's next year better than the standard engineering method. (It does.) A "Model in service" page shows that model being retrained, checked and monitored month by month, the way a team would run it in production.
 
 It's named after Leduc No. 1, the 1947 well that started Alberta's modern oil industry. The look is borrowed from the green engineering paper that calculations like these used to be done on.
 
@@ -21,6 +21,7 @@ It's named after Leduc No. 1, the 1947 well that started Alberta's modern oil in
 | **Well sheet** | Every well on the Alberta survey grid. Click one to get its production history with a decline curve fitted in red pencil, a forecast, estimated ultimate recovery, and flagged events (shut-ins, downtime, workover-style uplifts, rising gas-oil ratio or water cut). An editable back-of-the-envelope economics panel gives net present value and payout. |
 | **Type curves** | For 19 play-and-fluid groups (Montney gas, Clearwater oil, Duvernay oil and so on), all horizontal wells are lined up by month on production. Each chart shows the P10/P50/P90 spread and a fitted "type well". Your open well is drawn on top for comparison. |
 | **Forecast model** | Can machine learning predict a well's months 7–18 from its first six months better than a decline curve? It's tested on 2,934 wells the model never saw. |
+| **Model in service** | The forecast model's logbook since mid-2024: quarterly versions that must pass checks before going live, whether each month's forecasts landed inside their promised range, and whether new wells look different from the ones the model was checked on. |
 | **Well logs** | Open any LAS file to see gamma ray, resistivity and porosity tracks with a quick-look interpretation (shale volume, porosity, Archie water saturation, net pay). Files are read in the browser and never uploaded. |
 
 ## Screenshots
@@ -42,7 +43,45 @@ Six months after a well comes on, someone has to guess its next year. The standa
 | Wells within ±25% | 49.3% | **67.3%** |
 | Bias on the typical well | −14.1% (too low) | −0.5% |
 
-The model's P90–P10 range caught the actual result 71% of the time. An 80% range should catch it 80% of the time, so its uncertainty runs a bit narrow, and the app says so.
+The model's P90–P10 range caught the actual result 71% of the time. An 80% range should catch it 80% of the time, so its uncertainty ran narrow. The next section fixes that.
+
+## Running the model like a product (MLOps)
+
+A forecast that was right on last year's wells can quietly go wrong as drilling changes. `leduc/mlops/` runs the model the way a team would in production, and the **Model in service** tab replays that over the real data from mid-2024 to late 2026. At every step it only uses months that had already happened.
+
+<p align="center"><img src="docs/media/ops.png" alt="Model in service page: headline numbers, a chart of each month's range coverage before and after calibration against an 80% target, and a grid of input drift by month" width="100%"></p>
+
+**What happens, and when**
+- **Every quarter, a new version is trained.** It learns only from wells whose 18 months were complete by then. The newest three months of those wells are held back for testing, and the three before that are used for calibration.
+- **It has to pass three checks before it goes live.** It must beat the decline curve, its 80% range must catch 72–88% of the test wells, and its typical error can be at most 1 point worse than the version in service. 9 of 10 versions passed. The June 2026 version failed the last check (17.2% against 15.8%), so the previous version stayed live.
+- **Every month, new wells are forecast and checked for drift.** The wells that just reached six months are forecast by the live version. Their inputs are compared with the wells that version was checked on, using the population stability index.
+- **A year later, those forecasts are graded** against what the wells actually produced.
+
+**What it found**
+- **The range now keeps its promise.** Over 3,544 graded wells, the calibrated 80% range caught **77.6%**. Without calibration it would have caught 62.8%. The fix is *conformal calibration* (conformalized quantile regression): each version learns one stretch factor from wells it didn't train on, with separate factors for oil and gas wells. `leduc/mlops/conformal.py` explains the maths in plain language.
+- **Accuracy held.** The typical error on months 7–18 stayed around 16.5%, against about 24% for the decline curve over the same wells.
+- **Drift is common here, and it isn't a reason to panic.** Each month's wells come from a handful of drilling programs, so the play mix and well sizes swing a lot. The range held anyway. So drift prompts a look, not an automatic retrain; retraining stays quarterly and has to pass the checks. The long-term shift is real, though: the median new well's first six months went from about 3,900 boe (2022 starts) to about 42,000 boe (2025 starts) as horizontal wells took over.
+
+**The registry and the API**
+- **MLflow tracks every version.** Each one is a run with its parameters, its data window, a fingerprint of the exact training rows, its scores, and the model itself. The model is registered as `leduc-forecast`, and each version is tagged with whether it passed each check. Only versions that pass get the `champion` alias.
+
+<p align="center"><img src="docs/media/mlflow-registry.png" alt="MLflow model registry: leduc-forecast versions 7 to 10 with their check results as tags, version 10 holding the champion alias" width="88%"></p>
+
+- **A FastAPI service (`leduc/mlops/serve.py`) serves the champion.** Send a well's first six months, and you get back its months 7–18 forecast with an 80% range and the version that made it.
+  - It turns those months into model inputs with the same feature code as training. A test checks that one well sent through the API gets exactly the inputs it got in the batch.
+  - It refuses bad input with a reason: gaps between months, impossible hours, no production.
+  - It flags inputs outside what the model trained on, and exposes Prometheus metrics.
+- **The lookups are frozen with each version.** These are the list of plays and each operator's well count. The first version computed play codes from whichever wells were in the data, so a new play could silently shift them.
+
+```bash
+pip install -e ".[mlops]"
+python -m leduc.mlops.pipeline backtest                       # the full replay into ./mlops (MLflow) and site/data/mlops.json
+mlflow ui --backend-store-uri sqlite:///mlops/mlflow.db       # browse runs and the registry
+MLFLOW_TRACKING_URI=sqlite:///mlops/mlflow.db uvicorn leduc.mlops.serve:app --port 8077
+python -m leduc.mlops.pipeline export --out model && docker build -t leduc-forecast .
+```
+
+CI can't use the 700 MB of real data, so it trains a model on synthetic wells. It registers that model in a throwaway MLflow registry, exports the champion, builds the API container, and sends it a real forecast request.
 
 ## How it works
 
@@ -70,7 +109,7 @@ pip install -e ".[dev]"
 python scripts/fetch_petrinex.py        # ~700 MB raw download, kept out of git
 python -m leduc.build                   # about 8 minutes on 2 cores, writes site/data
 python -m http.server -d site 8000      # open http://localhost:8000
-pytest                                  # 29 tests, including Python/JavaScript parity
+pytest                                  # 49 tests, including Python/JavaScript parity and the model pipeline
 python scripts/fetch_ags_logs.py        # optional: AGS oil sands well logs for the Well logs tab
 ```
 
@@ -81,6 +120,8 @@ python scripts/fetch_ags_logs.py        # optional: AGS oil sands well logs for 
 - **Locations are approximate:** legal subdivision centres, not survey coordinates.
 - **Play labels come from the pool name in the well register.** About 55% of new wells are commingled across zones or have no pool assigned, so they're labelled that way and left out of the type curves.
 - **No real logs ship with the app.** The Alberta Geological Survey's McMurray oil sands log set is free to download but can't be republished, so the log tab ships with a clearly labelled synthetic example and a script to fetch the real files for your own use.
+- **The model-in-service replay is a simulation on real data.** No one was actually running this model in 2024. Each live version stays as trained, and isn't refit on its own calibration and test wells before going live. That leaves some accuracy on the table, but keeps the calibration honest.
+- **Drift alerts aren't wired to a pager.** They're computed and shown, and the API exposes live input checks as metrics, but nothing alerts anyone.
 - **Economics are illustrative.** Flat royalty, no tax, no price forecast. It's not investment advice.
 
 ## Data and credits

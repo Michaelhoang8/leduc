@@ -12,7 +12,9 @@ license = {text = "MIT"}
 dependencies = ["numpy>=1.26", "pandas>=2.1", "scipy>=1.11", "scikit-learn>=1.4"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+serve = ["fastapi>=0.110", "uvicorn>=0.29", "joblib", "mlflow-skinny>=3"]
+mlops = ["mlflow>=3", "fastapi>=0.110", "uvicorn>=0.29", "joblib"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx", "mlflow>=3", "fastapi>=0.110", "uvicorn>=0.29", "joblib"]
 
 [tool.setuptools.packages.find]
 include = ["leduc*"]
