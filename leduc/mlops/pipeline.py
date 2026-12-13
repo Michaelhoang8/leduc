@@ -36,7 +36,7 @@ import pandas as pd
 
 from .. import ml
 from . import conformal, drift
-from .features import NUMERIC, FeatureSpec, attrs_from_register, early_features, encode, targets
+from .features import NUMERIC, FeatureSpec, attrs_from_register, early_features, targets
 from .model import ALPHA, ForecastModel, PyfuncForecast
 
 MODEL_NAME = "leduc-forecast"
